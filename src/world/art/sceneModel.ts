@@ -21,10 +21,11 @@ export interface SceneModel {
 
 /** Scenes whose stage comes from a GLB in `public/`, keyed by scene id. They replace the code art in `SCENE_ART`. */
 export const SCENE_MODELS: Readonly<Partial<Record<string, SceneModel>>> = {
-  'ammonia-operations-engineer': { url: '/models/carseland.glb', look: [-5, 6, -8] },
-  'reformer-reharp': { url: '/models/reformer-reharp.glb', look: [-4, 6.5, -10] },
-  // Calen kneels at the open flange face in front of him, seen from behind at three-quarters.
-  'reliability-engineer': { url: '/models/reliability.glb', look: [-0.9, 1.4, 0.25], cast: { pose: 'inspect', yaw: -1.3 }, frame: 11 },
+  'ammonia-operations-engineer': { url: '/models/carseland.glb', look: [-7.5, 5.5, -9], cast: { pose: 'stand', yaw: Math.PI + 0.6, scale: 0.45 }, frame: 24 },
+  // The reformer as the plant's CAD views show it: gable end front-left, burner wall front-right.
+  'reformer-reharp': { url: '/models/reformer-reharp.glb', look: [-10.5, 5.5, -10.5], cast: { pose: 'stand', yaw: Math.PI + 0.5, scale: 0.5 }, frame: 25 },
+  // Calen kneels at the bare shell flange while the crew hold the channel head on its chain fall.
+  'reliability-engineer': { url: '/models/reliability.glb', look: [-1.7, 1.7, 0.8], cast: { pose: 'inspect', yaw: -1.62 }, frame: 10.2 },
   // Calen at his desk in the site engineering office, facing his monitors.
   'technical-interests': { url: '/models/office.glb', look: [-1.0, 1.6, -0.2], cast: { pose: 'sit', yaw: -Math.PI / 2 }, frame: 12 },
 };
@@ -36,14 +37,19 @@ function surfaceOf(name = ''): Pick<Paint, 'surface'> {
 }
 
 /**
- * Positions only, as floats. Packed models store them as quantized integers,
- * which would round to whole units once the node's transform is applied.
+ * Positions and normals only, as floats. Packed models store them as quantized
+ * integers, which would round to whole units once the node's transform is applied.
+ * Only curved surfaces come with normals; the rest get zeros, which the lit
+ * shader reads as a flat face.
  */
-function floatPositions(geometry: BufferGeometry): BufferGeometry {
-  const source = geometry.getAttribute('position');
-  const positions = new Float32Array(source.count * 3);
-  for (let i = 0; i < source.count; i++) for (let k = 0; k < 3; k++) positions[i * 3 + k] = source.getComponent(i, k);
-  const floats = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(positions, 3));
+function floatGeometry(geometry: BufferGeometry): BufferGeometry {
+  const floats = new BufferGeometry();
+  for (const name of ['position', 'normal']) {
+    const source = geometry.getAttribute(name);
+    const values = new Float32Array(geometry.getAttribute('position').count * 3);
+    if (source) for (let i = 0; i < source.count; i++) for (let k = 0; k < 3; k++) values[i * 3 + k] = source.getComponent(i, k);
+    floats.setAttribute(name, new Float32BufferAttribute(values, 3));
+  }
   if (geometry.index) floats.setIndex(geometry.index);
   return floats;
 }
@@ -58,7 +64,7 @@ export function stageFromGltf(root: Object3D, { look, cast, frame }: Pick<SceneM
     // glTF colors are linear and this world works in display space throughout.
     const color = new Color().copy(material?.color ?? new Color(1, 1, 1)).convertLinearToSRGB().getHex();
     const glow = (material?.emissive?.getHex() ?? 0) !== 0;
-    model.add({ color, ...(glow ? { glow } : {}), ...surfaceOf(material?.name) }, floatPositions(child.geometry), child.matrixWorld);
+    model.add({ color, ...(glow ? { glow } : {}), ...surfaceOf(material?.name) }, floatGeometry(child.geometry), child.matrixWorld);
   });
   return { object: model.build(), look, ...(cast ? { cast } : {}), ...(frame ? { frame } : {}) };
 }

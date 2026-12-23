@@ -19,6 +19,8 @@ export interface Stage {
 export interface Cast {
   pose: CharacterPose;
   yaw: number;
+  /** Size against his usual height, for a scene whose equipment is drawn smaller. */
+  scale?: number;
 }
 export type StageBuilder = () => Stage;
 

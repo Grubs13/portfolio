@@ -41,16 +41,16 @@ def layout(K):
     K.slab('officeWall', (WX - 0.25, 0.36, WZ - 0.25), (WX, H, EZ))
     K.slab('officeWall', (WX, 0.36, WZ - 0.25), (EX, H, WZ))
     for a, b in (((WX - 0.27, H - 0.12, WZ - 0.27), (WX + 0.02, H + 0.05, EZ)), ((WX, H - 0.12, WZ - 0.27), (EX, H + 0.05, WZ + 0.02))):
-        K.slab('casingShade', a, b)
-    K.slab('casingShade', (WX, 0.36, WZ), (WX + 0.04, 0.5, EZ))
-    K.slab('casingShade', (WX, 0.36, WZ), (EX, 0.5, WZ + 0.04))
+        K.slab('stone', a, b)
+    K.slab('stone', (WX, 0.36, WZ), (WX + 0.04, 0.5, EZ))
+    K.slab('stone', (WX, 0.36, WZ), (EX, 0.5, WZ + 0.04))
     K.foot(WX - 0.3, WZ - 0.3, EX + 0.3, EZ + 0.3, H)
 
-    # The window behind the desk, looking out at the stack and columns: a frame round an opening, mullions, a sill.
+    # The window behind the desk, a frame round its glass, a mullion and a sill.
     wz0, wz1, wy0, wy1 = -1.3, 1.3, 1.9, 3.4
-    K.slab('casingShade', (WX - 0.3, wy0 - 0.12, wz0 - 0.12), (WX + 0.05, wy1 + 0.12, wz1 + 0.12))
-    K.slab('lens', (WX - 0.2, wy0, wz0), (WX - 0.16, wy1, wz1))
-    K.slab('casingShade', (WX - 0.24, wy0, -0.04), (WX + 0.02, wy1, 0.04))
+    K.slab('stone', (WX - 0.3, wy0 - 0.12, wz0 - 0.12), (WX + 0.05, wy1 + 0.12, wz1 + 0.12))
+    K.slab('lens', (WX + 0.05, wy0, wz0), (WX + 0.06, wy1, wz1))
+    K.slab('stone', (WX + 0.05, wy0, -0.04), (WX + 0.1, wy1, 0.04))
     K.slab('officeWall', (WX - 0.02, wy0 - 0.16, wz0 - 0.1), (WX + 0.16, wy0 - 0.1, wz1 + 0.1))
 
     # The desk: a laminate top on steel legs with a modesty panel and a pedestal of drawers.
@@ -61,7 +61,7 @@ def layout(K):
     K.slab('steelDark', (x0 + 0.05, 0.6, z0 + 0.1), (x0 + 0.1, TOP - 0.06, z1 - 0.1))
     K.slab('stackGrey', (x0 + 0.15, 0.36, z1 - 0.65), (x1 - 0.15, TOP - 0.08, z1 - 0.12), 0.02)
     for y in (0.55, 0.8, 1.0):
-        K.slab('casingShade', (x1 - 0.16, y, z1 - 0.5), (x1 - 0.14, y + 0.05, z1 - 0.27))
+        K.slab('stone', (x1 - 0.16, y, z1 - 0.5), (x1 - 0.14, y + 0.05, z1 - 0.27))
     K.foot(x0, z0, x1, z1, TOP)
 
     # Two monitors on stands, angled in toward him: trend charts on the left, a P&ID on the right.
@@ -125,7 +125,7 @@ def layout(K):
         K.slab('laminate', (bx, 3.15, WZ + 0.02), (bx + 1.3, 3.2, WZ + 0.55))
         for shelf in range(4):
             y = 0.5 + shelf * 0.68
-            K.slab('casingShade', (bx + 0.05, y, WZ + 0.08), (bx + 1.25, y + 0.03, WZ + 0.52))
+            K.slab('stone', (bx + 0.05, y, WZ + 0.08), (bx + 1.25, y + 0.03, WZ + 0.52))
             for k in range(7):
                 K.box(rnd.choice(['pipeBlue', 'tankRed', 'black', 'safetyYellow', 'signGreen', 'tube', 'pipeBlue']),
                       (bx + 0.13 + k * 0.165, y + 0.27, WZ + 0.32), (0.13, 0.48, 0.4), 0, 0.01)
@@ -133,7 +133,7 @@ def layout(K):
         cx = 0.25 + k * 0.75
         K.slab('stackGrey', (cx, 0.36, WZ + 0.05), (cx + 0.7, 1.7, WZ + 0.7), 0.02)
         for d in range(3):
-            K.slab('casingShade', (cx + 0.25, 0.65 + d * 0.38, WZ + 0.7), (cx + 0.45, 0.7 + d * 0.38, WZ + 0.72))
+            K.slab('stone', (cx + 0.25, 0.65 + d * 0.38, WZ + 0.7), (cx + 0.45, 0.7 + d * 0.38, WZ + 0.72))
     K.cyl('treeDark', (1.95, 1.7, WZ + 0.38), 0.05, 0.02, 6)
     K.ball('treeLight', (1.95, 1.95, WZ + 0.38), 0.26, 1, (1, 0.9, 1))
     K.cyl('rust', (1.95, 1.7, WZ + 0.38), 0.15, 0.2, 10, top=0.13)
@@ -177,7 +177,7 @@ def layout(K):
         K.box('boots', (WX + 0.4, 0.46, dz), (0.42, 0.2, 0.2), 0, 0.04)
     K.cyl('steelDark', (-0.35, 0.36, 1.9), 0.18, 0.4, 10, top=0.2)
     K.slab('laminate', (-2.9, 0.36, 2.3), (-2.0, 1.1, 3.4), 0.02)
-    K.box('casing', (-2.45, 1.32, 2.85), (0.7, 0.42, 0.75), 0, 0.03)
+    K.box('tube', (-2.45, 1.32, 2.85), (0.7, 0.42, 0.75), 0, 0.03)
     K.slab('tube', (-2.65, 1.53, 2.65), (-2.25, 1.54, 3.05))
     K.foot(-2.95, 2.25, -1.95, 3.45, 1.6)
 

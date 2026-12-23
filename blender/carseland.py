@@ -41,27 +41,35 @@ def layout(K):
     K.pumps(10, -7.2, 6, 1.3)
 
     # ---- ammonia block, north of the rack in process order west to east ----
-    # The reformer is drawn a third larger than the rest, so it reads as the subject.
-    R = kellogg_reformer(K, -25, -25, 0.0, 0.24)
+    # The reformer is drawn two thirds larger than the rest, so it reads as the subject.
+    kellogg_reformer(K, -16, -9, 0.0, 0.3)
     # Shift converters and the waste heat boilers with the steam drum high on a structure.
     K.vessel(-6.5, -19, 0.75, 2.6, platforms=(0.98,))
     K.vessel(-4.5, -19, 0.75, 2.6, platforms=(0.98,))
-    K.structure(-8.5, -24.5, -3.5, -22, (2.0, 4.0, 6.0), paint='galvanized')
-    K.drum((-6, 6.6, -23.2), 0.33, 3.0, True, 'jacket')
+    K.structure(-8.5, -25.5, -3.5, -22, (2.0, 4.0, 6.0, 8.0, 10.0), paint='galvanized')
+    K.drum((-6, 10.6, -23.8), 0.4, 3.4, True, 'jacket')
     K.drum((-6, 0.75, -16.2), 0.35, 3.2, True, 'jacket')
     # CO2 removal: absorber and stripper, the tallest columns, with their reboilers.
     K.vessel(-0.5, -20, 0.75, 8.2, platforms=(0.3, 0.55, 0.8, 0.98), davit=True)
-    K.vessel(2.0, -21, 0.9, 8.6, platforms=(0.3, 0.55, 0.8, 0.98), davit=True)
-    K.exchanger_bank(-1.5, -15.8, 2, 0.3, 2.2, True, 1)
+    K.vessel(2.0, -21, 0.9, 9.6, platforms=(0.3, 0.55, 0.8, 0.98), davit=True)
+    K.vessel(-2.7, -21.5, 0.7, 6.6, 'columnOrange', platforms=(0.45, 0.75, 0.98))
+    K.exchanger_bank(-1.2, -15.8, 4, 0.36, 2.8, True, 2)
+    # Overhead lines, down the columns and across to the exchangers.
+    for pts, r in (([(-0.5, 9.4, -20), (-0.5, 9.9, -20), (0.7, 9.9, -19.2), (0.7, 1.4, -19.2), (0.7, 1.4, -17)], 0.16),
+                   ([(2.0, 10.9, -21), (2.0, 11.4, -21), (2.0, 11.4, -19.6), (2.0, 3.2, -19.6), (-6.0, 3.2, -19.6)], 0.2),
+                   ([(-10.2, 2.8, -20.5), (-7.6, 2.8, -20.5), (-7.6, 2.8, -14.4), (-4.6, 2.8, -14.4), (-4.6, 2.8, -6)], 0.24)):
+        mitred(K, pts, r)
     K.vessel(3.4, -16.5, 0.55, 3.4, platforms=(0.98,))
     # Compressor house: the big clad building with its crane rail roof, roll-up doors and louvres.
-    K.building(-22.5, -11.5, -12.5, -7.2, 3.6, 'corrugated', 'gable', doors=2, louvres=4)
+    K.building(-24, -26.2, -16.4, -22.8, 3.6, 'corrugated', 'gable', doors=2, louvres=4)
     # Synthesis: converter in its structure, refrigeration drums, the separator.
     K.vessel(-5.0, -11, 0.55, 4.6, platforms=(0.5, 0.98))
     K.drum((-2.8, 0.7, -12.5), 0.42, 3.4, False, 'jacket')
     K.structure(-9.2, -13.5, -6.8, -8.5, (2.2, 4.2), paint='redSteel')
     # The 2024 supplementary converter, horizontal on saddles.
-    K.drum((0.5, 0.8, -9.5), 0.55, 3.6, True, 'steel')
+    K.drum((0.4, 0.8, -12.6), 0.5, 3.2, True, 'steel')
+    # The big domed vessel at the front corner of the block.
+    K.vessel(1.3, -8.6, 0.95, 4.8, 'casing', platforms=(0.6,))
 
     # ---- urea: HP structure and the granulation plant, conveyors to the warehouse ----
     K.structure(9, -22, 15, -15, (2.2, 4.4, 6.6, 8.2), paint='galvanized')

@@ -43,7 +43,7 @@ function shape(m: MergedModel, paint: Paint, geometry: BufferGeometry, [x, y, z]
 
 /** A leg hangs from the hip so rotating its pivot swings it. */
 function leg(): Object3D {
-  const m = new MergedModel(true);
+  const m = new MergedModel();
   shape(m, palette.navy, capsule(0.125, 0.5), [0, -0.36, 0]);
   shape(m, palette.hiVis, band(0.135, 0.09), [0, -0.58, 0]);
   shape(m, palette.reflective, band(0.137, 0.03), [0, -0.58, 0]);
@@ -53,7 +53,7 @@ function leg(): Object3D {
 }
 
 function arm(): Object3D {
-  const m = new MergedModel(true);
+  const m = new MergedModel();
   shape(m, palette.navy, capsule(0.095, 0.32), [0, -0.22, 0]);
   shape(m, palette.hiVis, band(0.102, 0.07), [0, -0.38, 0]);
   shape(m, palette.skin, sphere(0.09), [0, -0.5, 0.01], [1, 1.1, 1.1]);
@@ -61,7 +61,7 @@ function arm(): Object3D {
 }
 
 function torsoAndHead(): Object3D {
-  const m = new MergedModel(true);
+  const m = new MergedModel();
   // FR henley over a broad chest, the tan undershirt showing at the open placket.
   shape(m, palette.navy, capsule(0.3, 0.2), [0, 0.34, 0], [1, 1, 0.68]);
   shape(m, palette.navy, sphere(0.15), [0, 0.62, 0], [1.9, 0.6, 1.2]);
