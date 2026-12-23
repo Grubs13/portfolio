@@ -505,140 +505,6 @@ def steam_plume(kit, c, puffs, size):
             jx, jz = kit.rnd.uniform(-0.3, 0.3) * s, kit.rnd.uniform(-0.3, 0.3) * s
             kit.ball('steam', (x - i * 0.45 * size + jx, y + i * size * 0.6, z - i * 0.25 * size + jz), s * (0.8 if k else 1), 1, (1, 0.75, 1))
 
-def kellogg_reformer(K, ox, oz, yaw, s, opening=None, empty_slot=False, secondary=True):
-    """A Kellogg top-fired primary reformer at `s` units per metre, after the Carseland photos:
-    a rust-panelled radiant box on concrete piers with a stiffener grid, two walkway levels and tunnel
-    burners along the foot of the end wall; a corrugated gable penthouse with a red lifting frame and
-    windsock; light-grey insulated convection modules with a rusty transition duct and a yellow caged
-    ladder; the stack with its platform ring; the F.D. fan house; and the red steel structure beside it.
-    The frame's u runs along the box, v toward the front wall. `opening` (u0, u1) leaves the penthouse
-    roof off over the harps being changed, and `empty_slot` leaves the top module of the second column out,
-    for a crane to set. `secondary` adds the red structure with the secondary reformer. Returns points other
-    parts attach to."""
-    c, sn = math.cos(yaw), math.sin(yaw)
-    def W(u, y, v):
-        return (ox + u * s * c + v * s * sn, y * s, oz - u * s * sn + v * s * c)
-    def slab(paint, a, b, bevel=0.0):
-        # A box in the frame: centre and size from frame corners.
-        cu, cy, cv = [(a[i] + b[i]) / 2 for i in range(3)]
-        x, y, z = W(cu, cy, cv)
-        K.box(paint, (x, y, z), (abs(b[0] - a[0]) * s, abs(b[1] - a[1]) * s, abs(b[2] - a[2]) * s), yaw, bevel)
-    def rod(paint, a, b, r, seg=8): K.rod(paint, W(*a), W(*b), r * s, seg)
-    def rail(a, b): K.handrail(W(*a), W(*b), 1.1 * s)
-
-    L, D, H0, H1 = 38.0, 20.0, 3.0, 16.0
-    # Piers and the floor frame.
-    for u in range(0, int(L) + 1, 4):
-        for v in (1, D / 2, D - 1): slab('concrete', (u - 0.6, 0, v - 0.6), (u + 0.6, H0, v + 0.6))
-    slab('steelDark', (0, H0 - 0.4, 0), (L, H0, D))
-    # Radiant casing with its stiffener grid.
-    slab('radiantRust', (0, H0, 0), (L, H1, D))
-    for face_v, out in ((D, 1), (0, -1)):
-        for u in range(0, int(L) + 1, 3): slab('rustDark', (u - 0.18, H0, face_v), (u + 0.18, H1, face_v + out * 0.35))
-        for y in (6.5, 10.0, 13.5): slab('rustDark', (0, y - 0.18, face_v), (L, y + 0.18, face_v + out * 0.35))
-        for y in (6.5, 11.5):
-            slab('galvanized', (-1.2, y - 0.15, face_v + out * 0.35), (L + 1.2, y, face_v + out * 1.6))
-            ends = [Vector(W(-1.2, y, face_v + out * 0.35)), Vector(W(L + 1.2, y, face_v + out * 1.6))]
-            K.site.decks.append((Vector((min(e.x for e in ends), ends[0].y - 0.05, min(e.z for e in ends))), Vector((max(e.x for e in ends), ends[0].y, max(e.z for e in ends)))))
-            rail((-1.2, y, face_v + out * 1.6), (L + 1.2, y, face_v + out * 1.6))
-    for u_face, out in ((0, -1), (L, 1)):
-        for v in range(0, int(D) + 1, 3): slab('rustDark', (u_face, H0, v - 0.18), (u_face + out * 0.35, H1, v + 0.18))
-    # Tunnel burners along the foot of the burner end wall (u = 0), each with its fuel line.
-    for v in range(2, int(D) - 1, 2):
-        slab('rustLight', (-1.6, H0, v - 0.6), (0, H0 + 2.6, v + 0.6))
-        rod('stainless', (-1.0, H0 + 2.6, v + 0.8), (-1.0, H0 + 4.2, v + 0.8), 0.1, 6)
-    rod('stainless', (-1.0, H0 + 4.2, 1), (-1.0, H0 + 4.2, D - 1), 0.22, 8)
-    # Penthouse over the roof: corrugated walls under a gable, with the inlet header and pigtails along the eave.
-    P0, P1 = 1.0, D - 1.0
-    gaps = [(0, L)] if not opening else [(0, opening[0]), (opening[1], L)]
-    for a, b in gaps:
-        if b - a < 0.5: continue
-        slab('corrugated', (a, H1, P0), (b, H1 + 5, P1), 0.05)
-        x, y, z = W((a + b) / 2, H1 + 5, (P0 + P1) / 2)
-        K.gable('corrugated', (x, y, z), (b - a) * s, (P1 - P0) * s, 3.0 * s, yaw)
-    if opening:
-        # Harp tops showing in the opening: rows of tube ends and their inlet pigtails.
-        for v in range(3, int(D) - 2, 3):
-            for k in range(int((opening[1] - opening[0]) / 1.2)):
-                u = opening[0] + 0.6 + k * 1.2
-                rod('tube', (u, H1 - 0.5, v), (u, H1 + 1.4, v), 0.16, 6)
-    rod('stainless', (0, H1 + 0.6, D + 0.4), (L, H1 + 0.6, D + 0.4), 0.35, 10)
-    for u in range(1, int(L), 2): rod('stainless', (u, H1 + 0.6, D + 0.4), (u, H1 + 0.1, D - 0.6), 0.08, 5)
-    # The red lifting frame and windsock on the roof.
-    fu = L * 0.72
-    for du in (-2.5, 2.5):
-        for dv in (-2.5, 2.5): rod('redSteel', (fu + du, H1 + 8, D / 2 + dv), (fu + du, H1 + 14, D / 2 + dv), 0.25, 6)
-    for dv in (-2.5, 2.5): rod('redSteel', (fu - 3, H1 + 14, D / 2 + dv), (fu + 3, H1 + 14, D / 2 + dv), 0.3, 6)
-    slab('galvanized', (fu - 4, H1 + 8, D / 2 - 4), (fu + 4, H1 + 8.3, D / 2 + 4))
-    x, y, z = W(fu + 3, H1 + 14, D / 2)
-    K.windsock(x, y, z)
-    # Outlet manifolds under the box between the piers.
-    for v in (4, D / 2, D - 4): rod('stainless', (0.5, 1.6, v), (L - 0.5, 1.6, v), 0.45, 10)
-
-    # Convection section beside the radiant box at the far end: tiers of insulated coil modules on a steel base,
-    # a rusty transition duct across the top, a caged ladder and a platform.
-    C0, C1, CD0, CD1 = L + 3, L + 16, 3.0, D - 3.0
-    slab('steelDark', (C0, 0, CD0), (C1, 3.5, CD1))
-    for u in (C0 + 1, C1 - 1):
-        for v in (CD0 + 1, CD1 - 1): slab('concrete', (u - 0.6, 0, v - 0.6), (u + 0.6, 1.2, v + 0.6))
-    slab('radiantRust', (C0, 3.5, CD0), (C1, 7.0, CD1))
-    modules, slot = [], None
-    for col in range(2):
-        for tier in range(3):
-            mu0 = C0 + col * 6.5 + 0.2
-            y0 = 7.0 + tier * 4.0
-            if empty_slot and col == 1 and tier == 2:
-                slot = (mu0, y0)
-                continue
-            slab('casing', (mu0, y0, CD0 + 0.3), (mu0 + 6.1, y0 + 3.9, CD1 - 0.3), 0.06)
-            # Bolted access panels and the rusty bottom rail each module sits on.
-            for k in range(1, 3):
-                slab('casingShade', (mu0 + k * 2.03 - 0.08, y0, CD1 - 0.3), (mu0 + k * 2.03 + 0.08, y0 + 3.9, CD1 - 0.2))
-                slab('casingShade', (mu0 + k * 2.03 - 0.08, y0, CD0 + 0.2), (mu0 + k * 2.03 + 0.08, y0 + 3.9, CD0 + 0.3))
-            slab('rustDark', (mu0, y0, CD0 + 0.2), (mu0 + 6.1, y0 + 0.4, CD1 - 0.2))
-            modules.append(W(mu0 + 3.05, y0 + 3.9, (CD0 + CD1) / 2))
-    slab('radiantRust', (L - 1, 19.0, CD0 + 2), (C0 + 8, 23.0, CD1 - 2))
-    slab('rustDark', (L - 1, 23.0, CD0 + 2), (C0 + 8, 23.4, CD1 - 2))
-    for y in range(4, 22, 2): slab('safetyYellow', (C0 - 1.2, y, CD1 - 1.6), (C0 - 0.3, y + 0.12, CD1 - 0.5))
-    slab('safetyYellow', (C0 - 0.4, 0, CD1 - 1.6), (C0 - 0.3, 23, CD1 - 1.5))
-    slab('galvanized', (C0, 19, CD1 - 3), (C0 + 6.5, 19.3, CD1 - 0.3))
-    rail((C0, 19.3, CD1 - 0.3), (C0 + 6.5, 19.3, CD1 - 0.3))
-    rod('stainless', (C0 + 6.4, 1, CD1 + 0.6), (C0 + 6.4, 19, CD1 + 0.6), 0.55, 12)
-    # The stack beyond the convection section, and the F.D. fan house at grade in front of it.
-    sx, sy, sz = W(C1 + 5, 0, D / 2)
-    K.stack(sx, sz, 2.0 * s * 1.0, 50 * s, platforms=(0.86,))
-    slab('radiantRust', (C1, 3.5, D / 2 - 2.5), (C1 + 3.5, 9, D / 2 + 2.5))
-    slab('corrugated', (C1 - 1, 0, D + 1), (C1 + 7, 5.5, D + 7), 0.05)
-    slab('casingShade', (C1 + 1, 0, D + 7), (C1 + 3, 3.2, D + 7.1))
-    if secondary:
-        # The red steel structure beside the burner end: secondary reformer in a braced frame, the transfer line across.
-        R0, R1 = -16.0, -5.0
-        for u in (R0, R1):
-            for v in (2, 12): rod('redSteel', (u, 0, v), (u, 36, v), 0.35, 6)
-        for y in range(6, 37, 6):
-            for v in (2, 12): rod('redSteel', (R0, y, v), (R1, y, v), 0.3, 6)
-            for u in (R0, R1): rod('redSteel', (u, y, 2), (u, y, 12), 0.3, 6)
-            slab('galvanized', (R0, y - 0.15, 2), (R1, y, 12))
-            if y > 6:
-                rod('redSteel', (R0, y - 6, 2), (R1, y, 2), 0.2, 4)
-                rod('redSteel', (R0, y - 6, 12), (R1, y, 12), 0.2, 4)
-        x, y, z = W((R0 + R1) / 2, 0, 7)
-        K.vessel(x, z, 2.2 * s, 18 * s, paint='stackTan', ladder=False, bands=True, nozzles=2)
-        rod('stainless', (R1, 21, 7), (0, 21, 7), 0.6, 12)
-        rod('stainless', (0, 21, 7), (2, 17, 7), 0.6, 12)
-    # Footprints for dressing: box, convection, fan house, red structure.
-    prints = [((-2, -2), (L + 2, D + 2), H1 + 14), ((C0 - 2, CD0), (C1 + 8, D + 8), 23)]
-    if secondary: prints.append(((-17, 1), (-4, 13), 36))
-    for a, b, top in prints:
-        pts = [W(a[0], 0, a[1]), W(b[0], 0, a[1]), W(a[0], 0, b[1]), W(b[0], 0, b[1])]
-        K.foot(min(p[0] for p in pts), min(p[2] for p in pts), max(p[0] for p in pts), max(p[2] for p in pts), top * s)
-    def module(paint_u, y0, lift):
-        """A module in the frame at (u, y), raised `lift` metres, for the crane's load."""
-        slab('casing', (paint_u, y0 + lift, CD0 + 0.3), (paint_u + 6.1, y0 + lift + 3.9, CD1 - 0.3), 0.06)
-        slab('rustDark', (paint_u, y0 + lift, CD0 + 0.3), (paint_u + 6.1, y0 + lift + 0.4, CD1 - 0.2))
-        return [W(paint_u + du, y0 + lift + 3.9, CD0 + dv) for du in (0.3, 5.8) for dv in (0.6, CD1 - CD0 - 0.6)]
-    return {'modules': modules, 'slot': slot, 'module': module, 'opening_center': W(((opening or (0, 0))[0] + (opening or (0, 0))[1]) / 2, H1, D / 2), 'roof': H1 * s, 'W': W}
-
 def crawler_crane(K, x, z, tip, hook_y, s=1.0, paint='safetyYellow'):
     """A lattice-boom crawler crane: tracks with pads, the carbody, upperworks with cab and counterweight,
     a gantry with pendant lines to the boom tip, a four-chord laced boom, and the hook block on its falls."""
@@ -712,6 +578,18 @@ def light_tower(K, x, z):
     for dx in (-0.55, 0.0, 0.55): K.box('lamp', (x + dx, 6.7, z + 0.12), (0.4, 0.3, 0.1), 0, 0, True)
     K.foot(x - 0.8, z - 0.5, x + 0.8, z + 0.5, 6.8)
 
+def cone(K, x, z, s=1.0):
+    """A traffic cone."""
+    K.box('tankOrangeDark', (x, 0.06, z), (0.4 * s, 0.06, 0.4 * s))
+    K.cyl('tankOrange', (x, 0.08, z), 0.15 * s, 0.55 * s, 8, top=0.03 * s)
+    K.cyl('paintLine', (x, 0.08 + 0.24 * s, z), 0.105 * s, 0.1 * s, 8, top=0.085 * s)
+
+def sign_post(K, x, z):
+    """A white notice on a weighted post."""
+    K.cyl('steelDark', (x, 0.04, z), 0.28, 0.08, 10)
+    K.rod('steelDark', (x, 0.08, z), (x, 1.5, z), 0.045, 5)
+    K.box('paintLine', (x, 1.6, z + 0.05), (0.42, 0.55, 0.05))
+
 # ---- turnaround: shell-and-tube exchangers opened up for inspection ----
 # These take a horizontal unit `axis` and build across it with `side`, the axis
 # turned a quarter to its left, so a piece can lie at any heading.
@@ -728,6 +606,135 @@ def cap(K, paint, c, axis, r, depth, seg=20):
     v, f = prim_sphere(1, seg, 5, 0, 2 * math.pi, 0, math.pi / 2)
     rot = UP.rotation_difference(axis).to_matrix().to_4x4()
     K.P.add(paint, False, v, f, Matrix.Translation(c) @ rot @ Matrix.Diagonal((r, depth, r, 1)))
+
+def ring(K, paint, c, axis, r0, r1, length, seg=32):
+    """A hollow cylinder from `c` along `axis`, bored to `r0`, so an open end shows its real inside."""
+    side, n = side_of(axis), seg
+    circle = [(side * math.cos(2 * math.pi * k / n) + UP * math.sin(2 * math.pi * k / n)) for k in range(n)]
+    v = [c + d * r + axis * a for a in (0, length) for r in (r1, r0) for d in circle]
+    f = []
+    for k in range(n):
+        j = (k + 1) % n
+        for a, b in ((0, 2 * n), (2 * n, 3 * n), (3 * n, n), (n, 0)):
+            f.append((a + k, a + j, b + j, b + k))
+    K.P.add(paint, False, v, f, Matrix.Identity(4))
+
+def gored_head(K, c, axis, r, depth, gores=18):
+    """An insulated dished head in jacketing: gores lapped from the rim to a disc at the crown."""
+    cap(K, 'jacket', c, axis, r, depth, 28)
+    side = side_of(axis)
+    for k in range(gores):
+        w = 2 * math.pi * k / gores
+        d = side * math.cos(w) + UP * math.sin(w)
+        pts = [c + d * (r * 1.004 * math.cos(t)) + axis * (depth * 1.012 * math.sin(t)) for t in (0, 0.4, 0.8, 1.32)]
+        for a, b in zip(pts, pts[1:]): K.rod('jacketBand', a, b, 0.013, 3)
+    K.rod('jacketBand', c + axis * depth * 0.96, c + axis * (depth + 0.025), r * 0.24, 16)
+    K.rod('jacketBand', c - axis * 0.05, c + axis * 0.03, r + 0.015, 28)
+
+def mitred(K, pts, r, paint='jacket', band='jacketBand', bend=1.7):
+    """Jacketed pipe through `pts`, its elbows made up of mitred gores with a band at every joint."""
+    pts = [Vector(p) for p in pts]
+    path = [pts[0]]
+    for a, p, b in zip(pts, pts[1:], pts[2:]):
+        u, v = (a - p).normalized(), (b - p).normalized()
+        cut = min(bend * 2 * r, (a - p).length * 0.48, (b - p).length * 0.48)
+        s, e = p + u * cut, p + v * cut
+        path += [s.lerp(p, t).lerp(p.lerp(e, t), t) for t in (0, 0.25, 0.5, 0.75, 1)]
+    path.append(pts[-1])
+    for a, b in zip(path, path[1:]):
+        d = b - a
+        if d.length < 1e-4: continue
+        K.rod(paint, a - d.normalized() * r * 0.1, b, r, 14)
+        n = max(1, round(d.length / 1.1))
+        for k in range(1, n + 1):
+            q = a + d * (k / n)
+            K.rod(band, q - d.normalized() * 0.02, q + d.normalized() * 0.02, r + 0.012, 14)
+
+def h_column(K, p, top, w=0.34, yaw=0.0, paint='columnGreen', plinth=0.32):
+    """A wide-flange column on its base plate and concrete plinth."""
+    x, _, z = p
+    az = Vector((math.sin(yaw), 0, math.cos(yaw)))
+    if plinth:
+        K.box('concrete', (x, plinth / 2, z), (w * 3.4, plinth, w * 3.4), yaw, 0.03)
+        K.box('steelDark', (x, plinth + 0.025, z), (w * 1.7, 0.05, w * 1.7), yaw)
+        K.foot(x - w * 1.7, z - w * 1.7, x + w * 1.7, z + w * 1.7, top)
+    h = top - plinth
+    K.box(paint, (x, plinth + h / 2, z), (w * 0.14, h, w), yaw)
+    for e in (-1, 1):
+        q = Vector((x, plinth + h / 2, z)) + az * (e * w / 2)
+        K.box(paint, tuple(q), (w, h, w * 0.14), yaw)
+
+def i_beam(K, a, b, d=0.4, paint='columnGreen'):
+    """A level beam from `a` to `b`, `d` deep, its flanges wider than its web."""
+    a, b = Vector(a), Vector(b)
+    c, L, yaw = (a + b) / 2, (b - a).length, yaw_of((b - a).normalized())
+    K.box(paint, tuple(c), (L, d, d * 0.16), yaw)
+    for e in (-1, 1): K.box(paint, tuple(c + UP * (e * d / 2)), (L, d * 0.16, d * 0.62), yaw)
+
+def chain_fall(K, top, hook_y, side):
+    """A chain fall from its beam trolley at `top` to a hook at `hook_y`, its hand chain looped to one `side`."""
+    top = Vector(top)
+    K.box('steelDark', tuple(top + UP * 0.02), (0.34, 0.2, 0.3), yaw_of(side))
+    K.rod('tankOrange', top - side * 0.15 - UP * 0.36, top + side * 0.15 - UP * 0.36, 0.23, 14)
+    hook = Vector((top.x, hook_y, top.z))
+    K.rod('black', top - UP * 0.3, hook, 0.026, 4)
+    K.box('safetyYellow', tuple(hook + UP * 0.12), (0.2, 0.26, 0.16), yaw_of(side))
+    for o in (0.2, 0.36): K.rod('steelDark', top + side * o - UP * 0.36, top + side * o - UP * (top.y - 1.5), 0.016, 3)
+    a, b = (top + side * o - UP * (top.y - 1.5) for o in (0.2, 0.36))
+    K.rod('steelDark', a, b, 0.016, 3)
+    return hook
+
+def handwheel(K, c, up, r=0.2):
+    """A gate valve's green handwheel on its rising stem."""
+    K.rod('steelDark', c, c + up * 0.42, 0.035, 6)
+    v, f = prim_torus(r, 0.028, 5, 16, 2 * math.pi)
+    rot = UP.rotation_difference(up).to_matrix().to_4x4()
+    K.P.add('pipeGreen', False, v, f, Matrix.Translation(c + up * 0.4) @ rot @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+    a = side_of(up) if abs(up.y) < 0.5 else Vector((1, 0, 0))
+    b = up.cross(a)
+    for d in (a, b): K.rod('pipeGreen', c + up * 0.4 - d * r, c + up * 0.4 + d * r, 0.022, 4)
+
+def gate_valve(K, c, along, r, up=UP, paint='rustLight'):
+    """A flanged gate valve in a line running `along` through `c`."""
+    K.ball(paint, tuple(c), r * 1.35, 2)
+    for e in (-1, 1): K.rod(paint, c + along * (e * r * 1.5), c + along * (e * r * 2.1), r * 1.75, 14)
+    K.rod(paint, c, c + up * r * 2.4, r * 0.7, 8)
+    K.rod(paint, c + up * r * 2.0, c + up * r * 2.5, r * 1.2, 12)
+    handwheel(K, c + up * r * 2.4, up, max(r * 1.6, 0.18))
+
+def junction_box(K, c, out):
+    """A tall aluminium junction box on a concrete slab, its glanded cables coiled up out of the top."""
+    c = Vector(c)
+    side = side_of(out)
+    yaw = yaw_of(side)
+    K.box('concrete', (c.x, 0.17, c.z), (2.6, 0.34, 1.7), yaw, 0.03)
+    K.box('stackGrey', (c.x, 1.55, c.z), (1.7, 2.3, 0.7), yaw, 0.03)
+    K.box('casing', tuple(c + UP * 1.55 + out * 0.36), (1.5, 2.1, 0.03), yaw)
+    for y in (0.75, 1.55, 2.35): K.box('steelDark', tuple(c + UP * y + out * 0.38 + side * 0.72), (0.07, 0.16, 0.04), yaw)
+    for k in range(9):
+        a = c + side * (-0.68 + k * 0.17) + UP * 2.7
+        paint = ('black', 'black', 'stackGrey', 'tankOrange')[k % 4]
+        K.rod('steelDark', a, a + UP * 0.12, 0.05, 6)
+        K.rod(paint, a, a + UP * (0.7 + 0.12 * (k % 3)), 0.035, 5)
+        K.rod(paint, a + UP * (0.7 + 0.12 * (k % 3)), c - out * 0.5 + side * (-0.4 + k * 0.1) + UP * 4.3, 0.035, 5)
+    K.foot(c.x - 1.4, c.z - 1.4, c.x + 1.4, c.z + 1.4, 2.7)
+
+def culvert_sump(K, x, z, r=0.8, h=1.5):
+    """A corrugated culvert barrel stood on end as a sump, with a diaphragm pump on its lid."""
+    for k in range(9):
+        y = h * k / 9
+        K.cyl('corrugated' if k % 2 else 'corrugatedShade', (x, y, z), r + (0.04 if k % 2 else 0), h / 9, 22)
+    K.cyl('steelDark', (x, h, z), r * 1.03, 0.06, 22)
+    for e in (-1, 1): K.rod('steelDark', (x + e * 0.12, h + 0.42, z), (x + e * 0.34, h + 0.42, z), 0.27, 14)
+    K.box('stackGrey', (x, h + 0.42, z), (0.3, 0.6, 0.24))
+    K.rod('steelDark', (x - 0.3, h + 0.8, z), (x + 0.3, h + 0.8, z), 0.07, 6)
+    K.foot(x - r, z - r, x + r, z + r, h + 0.9)
+
+def delineator(K, x, z):
+    """An orange post on a black base, white band near the top."""
+    K.cyl('black', (x, 0.04, z), 0.26, 0.09, 12)
+    K.cyl('tankOrange', (x, 0.12, z), 0.075, 1.15, 8)
+    K.cyl('paintLine', (x, 0.95, z), 0.082, 0.14, 8)
 
 def bolt_circle(c, axis, r, n):
     side = side_of(axis)
@@ -808,7 +815,7 @@ def shell_exchanger(K, c, axis, length, r, t, state='bolted', base=0.0, piping=N
         K.rod('jacketBand', q - axis * 0.03, q + axis * 0.03, rs + 0.012, 24)
     K.rod('steel', c, c + axis * t, r, 32)
     K.rod('steel', c + axis * (length - t), c + axis * length, r * 0.95, 28)
-    cap(K, 'steel', c + axis * length, axis, r * 0.8, r * 0.4)
+    gored_head(K, c + axis * length, axis, r * 0.8, r * 0.45)
     for f in (0.22, 0.8):
         q = c + axis * (length * f)
         h = q.y - rs * 0.5 - base
@@ -889,28 +896,38 @@ def bundle_extractor(K, a, b, h, w):
     ends = [a - side * w - axis * 2, b + side * w]
     K.foot(min(p.x for p in ends), min(p.z for p in ends), max(p.x for p in ends), max(p.z for p in ends), h + 1.5)
 
-def channel_head(K, c, axis, r, t):
-    """The channel head lifted off an exchanger and lying on its side on timber: the barrel between
-    its two flanges, the open end showing the pass-partition plate across the dark inside, the
-    tube-side nozzles, and the studs from that flange laid beside."""
+def channel_head(K, c, axis, r, t, cribbed=True):
+    """A channel head off its exchanger: the barrel between its two flanges, the open end showing the
+    machined gasket seat and the pass partition across its dark inside, the cover bolted on the other
+    end, and the tube-side nozzles. `c` is the centre of the open face and `axis` runs back from it.
+    It lies on timber when `cribbed`; otherwise it hangs, and its two lifting lugs are returned."""
     side = side_of(axis)
-    rs, barrel = r * 0.76, r * 1.1
-    K.rod('steel', c, c + axis * t, r, 32)
-    K.rod('steel', c + axis * t, c + axis * (t + barrel), rs, 24)
-    K.rod('steel', c + axis * (t + barrel), c + axis * (3 * t + barrel), r, 32)
-    K.rod('stainless', c - axis * 0.02, c, r * 0.8, 32)
-    K.rod('rustDark', c - axis * 0.03, c - axis * 0.02, r * 0.7, 28)
-    K.rod('steel', c - axis * 0.04 - UP * r * 0.7, c - axis * 0.04 + UP * r * 0.7, 0.03, 4)
-    for p in bolt_circle(c, axis, r * 0.9, 20):
-        K.rod('black', p - axis * 0.03, p - axis * 0.02, r * 0.06, 6)
+    rs, bore, barrel = r * 0.76, r * 0.68, r * 1.1
+    end = t + barrel
+    ring(K, 'steel', c, axis, bore, r, t, 36)
+    ring(K, 'steel', c + axis * t, axis, bore, rs, barrel, 30)
+    K.rod('steel', c + axis * end, c + axis * (end + t), r, 36)
+    K.rod('steel', c + axis * (end + t * 1.12), c + axis * (end + 2.1 * t), r, 36)
+    studs(K, c + axis * (end + t), axis, r * 0.9, 24, 2.1 * t)
+    # The faces workers check: the raised seat, bright from machining, with its gasket groove.
+    ring(K, 'stainless', c - axis * 0.03, axis, bore, r * 0.8, 0.03, 36)
+    ring(K, 'steelDark', c - axis * 0.034, axis, r * 0.735, r * 0.75, 0.006, 36)
+    K.rod('rustDark', c + axis * (end - 0.03), c + axis * end, bore, 28)
+    K.box('rust', tuple(c + axis * (end / 2)), (end, 0.05, 2 * bore), yaw_of(axis))
+    K.box('stainless', tuple(c - axis * 0.015), (0.04, 0.055, 2 * bore), yaw_of(axis))
+    for p in bolt_circle(c, axis, r * 0.9, 28):
+        K.rod('black', p - axis * 0.012, p, r * 0.05, 8)
     mid = c + axis * (t + barrel / 2)
-    for d in (side, UP):
-        nozzle(K, mid + d * (rs - 0.05), d, r * 0.2, 0.3)
+    for d in (side, UP): nozzle(K, mid + d * (rs - 0.05), d, r * 0.24, 0.34)
+    if not cribbed:
+        lugs = [c + axis * (t * 0.5) + UP * r, c + axis * (end + t) + UP * r]
+        for q in lugs: K.box('steelDark', tuple(q + UP * 0.06), (0.07, 0.2, 0.18), yaw_of(axis))
+        return [q + UP * 0.14 for q in lugs]
     for k in (0.2, 0.8):
         q = c + axis * ((3 * t + barrel) * k)
         K.box('timber', (q.x, 0.1, q.z), (0.3, 0.2, r * 2.2), yaw_of(axis), 0.02)
-        for s in (-1, 1):
-            p = q + side * (s * rs * 0.8)
+        for e in (-1, 1):
+            p = q + side * (e * rs * 0.8)
             K.box('timber', (p.x, 0.25, p.z), (0.25, 0.16, 0.25), yaw_of(axis))
     ends = [c - side * r, c + axis * (3 * t + barrel) + side * r]
     K.foot(min(p.x for p in ends) - 0.3, min(p.z for p in ends) - 0.3, max(p.x for p in ends) + 0.3, max(p.z for p in ends) + 0.3, 2 * r)

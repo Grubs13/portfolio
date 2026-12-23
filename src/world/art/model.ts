@@ -2,6 +2,7 @@ import { Box3, Color, Float32BufferAttribute, Group, Mesh, type MeshStandardMate
 import { buildCharacter, type Character, CHARACTER_POSES, type CharacterPose, CHARACTER_SCALE } from './character';
 import { litMaterial } from './materials';
 import { sceneLoader } from './sceneModel';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /**
  * A character modelled in Blender and exported as a GLB. Give each part a
@@ -25,13 +26,14 @@ export const CHARACTER_MODEL: CharacterModel | null = {
 
 /**
  * Bakes each mesh's base color into vertex colors, the shape every lit shader here expects, and
- * shades it with the faceted scene shader, so Calen reads like the crews he works among.
+ * shades it with the scene shader, so Calen reads like the crews he works among. The model carries
+ * no normals, so they are made here, smooth except across hard edges.
  */
 function paintVertices(mesh: Mesh) {
   const material = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as MeshStandardMaterial | undefined;
   // glTF colors are linear and this world works in display space throughout.
   const { r, g, b } = new Color().copy(material?.color ?? new Color(1, 1, 1)).convertLinearToSRGB();
-  mesh.geometry = mesh.geometry.clone();
+  mesh.geometry = toCreasedNormals(mesh.geometry, 1.0);
   const colors = new Float32Array(mesh.geometry.getAttribute('position').count * 3);
   for (let i = 0; i < colors.length; i += 3) colors.set([r, g, b], i);
   mesh.geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));

@@ -61,78 +61,66 @@ def cyl(P, paint, M, r, h, seg=10, rb=None, glow=False):
 # Worker poses as joint turns in figure.py's format, which `crew` and `dress_decks` pick from.
 # `climb` has a foot up on a rung and the hands up the rails, for a figure placed on a ladder.
 WORKER_POSES = {
-    'stand': {'shoulderR': (0, -0.06, 0), 'shoulderL': (0, 0.06, 0)},
-    'walk': {'hipR': (-0.45, 0, 0), 'kneeR': (0.25, 0, 0), 'hipL': (0.35, 0, 0), 'kneeL': (0.45, 0, 0), 'ankleL': (-0.25, 0, 0),
-             'shoulderR': (0.4, 0, 0), 'elbowR': (-0.2, 0, 0), 'shoulderL': (-0.4, 0, 0), 'elbowL': (-0.4, 0, 0)},
-    'carry': {'shoulderR': (-0.75, 0, 0.12), 'elbowR': (-0.85, 0, 0), 'shoulderL': (-0.75, 0, -0.12), 'elbowL': (-0.85, 0, 0),
-              'neckTop': (-0.1, 0, 0)},
-    'point': {'shoulderL': (-1.75, 0, 0.25), 'elbowL': (-0.1, 0, 0), 'shoulderR': (0.05, 0, 0), 'elbowR': (-0.3, 0, 0), 'neckTop': (0, 0, 0.25)},
-    'crouch': {'pelvis': (0.4, 0, 0), 'hipR': (-2.3, 0, 0.1), 'kneeR': (2.2, 0, 0), 'ankleR': (-0.3, 0, 0),
-               'hipL': (-2.3, 0, -0.1), 'kneeL': (2.2, 0, 0), 'ankleL': (-0.3, 0, 0), 'neckTop': (-0.35, 0, 0),
-               'shoulderR': (-1.0, 0, 0), 'elbowR': (-0.6, 0, 0), 'shoulderL': (-1.0, 0, 0), 'elbowL': (-0.6, 0, 0)},
-    'kneel': {'pelvis': (0.15, 0, 0), 'hipR': (-0.1, 0, 0.05), 'kneeR': (1.75, 0, 0), 'ankleR': (-0.2, 0, 0),
-              'hipL': (-1.85, 0, -0.1), 'kneeL': (1.7, 0, 0), 'neckTop': (0.15, 0, 0),
-              'shoulderL': (-0.75, 0, 0), 'elbowL': (-0.5, 0, 0), 'shoulderR': (-0.35, 0, 0), 'elbowR': (-0.5, 0, 0)},
+    # Weight on one leg, feet apart and turned out, elbows a little bent.
+    'stand': {'hipR': (0.03, 0.03, -0.16), 'hipL': (-0.1, -0.045, 0.24), 'kneeL': (0.14, 0, 0), 'ankleL': (-0.04, 0, 0),
+              'shoulderR': (0.04, 0.1, 0), 'elbowR': (-0.28, 0, 0), 'shoulderL': (-0.02, -0.12, 0), 'elbowL': (-0.4, 0, 0)},
+    'walk': {'waist': (0.05, 0, 0.06), 'hipR': (-0.5, 0, 0), 'kneeR': (0.2, 0, 0), 'ankleR': (0.05, 0, 0), 'hipL': (0.36, 0, 0), 'kneeL': (0.42, 0, 0), 'ankleL': (0.2, 0, 0),
+             'shoulderR': (0.42, 0.06, 0), 'elbowR': (-0.35, 0, 0), 'shoulderL': (-0.42, -0.06, 0), 'elbowL': (-0.6, 0, 0)},
+    'carry': {'waist': (-0.05, 0, 0), 'hipR': (-0.12, 0.05, -0.1), 'kneeR': (0.12, 0, 0), 'hipL': (0.1, -0.05, 0.1), 'kneeL': (0.06, 0, 0), 'ankleL': (-0.12, 0, 0),
+              'shoulderR': (-0.35, 0, 0.1), 'elbowR': (-1.2, 0, 0.12), 'shoulderL': (-0.35, 0, -0.1), 'elbowL': (-1.2, 0, -0.12), 'neckTop': (0.12, 0, 0)},
+    'point': {'hipR': (0.03, 0.06, -0.12), 'hipL': (-0.12, -0.08, 0.2), 'kneeL': (0.12, 0, 0),
+              'shoulderL': (-1.5, 0, 0.3), 'elbowL': (-0.12, 0, 0), 'shoulderR': (0.25, 0.35, 0), 'elbowR': (-1.1, 0, -0.9), 'neckTop': (0, 0, 0.25)},
+    'crouch': {'pelvis': (0.35, 0, 0), 'waist': (0.2, 0, 0), 'hipR': (-2.25, 0, -0.3), 'kneeR': (2.25, 0, 0), 'ankleR': (-0.3, 0, 0),
+               'hipL': (-2.25, 0, 0.3), 'kneeL': (2.25, 0, 0), 'ankleL': (-0.3, 0, 0), 'neckTop': (-0.3, 0, 0),
+               'shoulderR': (-0.95, 0, 0.15), 'elbowR': (-0.6, 0, 0), 'shoulderL': (-0.95, 0, -0.15), 'elbowL': (-0.6, 0, 0)},
+    'kneel': {'pelvis': (0.12, 0, 0), 'waist': (0.12, 0, 0), 'hipR': (-0.1, 0, -0.08), 'kneeR': (1.72, 0, 0), 'ankleR': (-0.2, 0, 0),
+              'hipL': (-1.75, 0, 0.12), 'kneeL': (1.63, 0, 0), 'neckTop': (0.1, 0, 0),
+              'shoulderL': (-0.85, 0, -0.05), 'elbowL': (-0.55, 0, 0), 'shoulderR': (-0.75, 0, 0.1), 'elbowR': (-0.7, 0, 0)},
     'climb': {'hipL': (-1.3, 0, 0), 'kneeL': (1.5, 0, 0), 'ankleL': (-0.2, 0, 0),
-              'shoulderR': (-2.9, 0, 0), 'elbowR': (-0.2, 0, 0), 'shoulderL': (-2.3, 0, 0), 'elbowL': (-0.5, 0, 0)},
+              'shoulderR': (-2.8, 0, 0), 'elbowR': (-0.3, 0, 0), 'shoulderL': (-2.2, 0, 0), 'elbowL': (-0.6, 0, 0)},
 }
 POSES = ('stand', 'walk', 'carry', 'point', 'crouch')
 
 # Scenes at plant scale shrink people and their clutter so they sit right beside the equipment.
 SET_SCALE = 1.0
-# 'light' builds workers for scenes where they are only a few pixels tall: no smoothing pass on the body,
-# a coarser head and hat, and no nose, glasses or modelled hands. A scene sets it like SET_SCALE.
+# 'light' builds workers for scenes where they are only a few pixels tall: coarser cross-sections and
+# no nose, ears, glasses, thumbs or ribs on the hat. A scene sets it like SET_SCALE.
 WORKER_DETAIL = 'full'
 # A worker's height to the top of the hard hat, standing, at SET_SCALE 1.
 WORKER_HEIGHT = 1.95
-HEAD = Vector((0, 0, 1.86))
 
-def worker_region(c):
-    """Which part of the outfit covers a point of the body at rest."""
-    x, y, z = c
-    ax = abs(x)
-    if z < 0.25: return 'boot'
-    if ax < 0.3 and z < 0.95: return 'legBand' if 0.3 < z < 0.4 else 'coverall'
-    if ax >= 0.3: return 'armBand' if 1.03 < z < 1.1 else 'coverall'
-    if z > 1.64: return 'skin'
-    if 1.14 < z < 1.24: return 'vestBand'
-    if 0.98 < z < 1.6: return 'vest'
-    return 'coverall'
+# Where the reflective bands start and stop round a worker's clothes, by height at rest.
+BANDS = {'torso': (1.06, 1.11), 'arm': (1.05, 1.1), 'leg': (0.31, 0.37)}
+BODY_REGIONS = ('coverall', 'chestBand', 'armBand', 'legBand', 'boot', 'sole')
 
-def worker_parts(collection, light=False):
-    """Head, hard hat, glasses and mitten hands at rest, as (region, joint, bmesh). A light worker
-    keeps only the head and hat, more coarsely divided."""
-    parts = []
-    seg = (6, 4) if light else (10, 7)
-    def part(region, joint, maker, M, sub=0):
-        b = bmesh.new(); maker(b); bmesh.ops.transform(b, matrix=M, verts=b.verts)
-        parts.append((region, joint, smoothed(collection, b, sub) if sub else b))
-    cube = lambda b: bmesh.ops.create_cube(b, size=1)
-    at = lambda c, size: Matrix.Translation(c) @ Matrix.Diagonal((*size, 1))
-    # The head: hair at the back and sides under the hat, the face in front.
-    hair = lambda c: c.y > HEAD.y + 0.03 and c.z > HEAD.z - 0.08
-    for region, keep in (('skin', lambda c: not hair(c)), ('hair', hair)):
-        b = bmesh.new()
-        bmesh.ops.create_uvsphere(b, u_segments=seg[0], v_segments=seg[1], radius=1)
-        bmesh.ops.transform(b, matrix=at(HEAD, (0.17, 0.18, 0.2)), verts=b.verts)
-        bmesh.ops.delete(b, geom=[f for f in b.faces if not keep(f.calc_center_median())], context='FACES')
-        parts.append((region, 'neckTop', b))
-    if not light: part('skin', 'neckTop', cube, at(HEAD + Vector((0, -0.18, -0.02)), (0.045, 0.05, 0.065)))
-    # A domed hard hat with a brim.
-    ring = 8 if light else 12
-    dome = bmesh.new()
-    bmesh.ops.create_uvsphere(dome, u_segments=ring, v_segments=4 if light else 6, radius=1)
-    bmesh.ops.delete(dome, geom=[v for v in dome.verts if v.co.z < -1e-4], context='VERTS')
-    bmesh.ops.transform(dome, matrix=at(HEAD + Vector((0, 0, 0.07)), (0.2, 0.215, 0.17)), verts=dome.verts)
-    parts.append(('hat', 'neckTop', dome))
-    part('hat', 'neckTop', lambda b: bmesh.ops.create_cone(b, cap_ends=True, segments=ring, radius1=1, radius2=1, depth=1),
-         at(HEAD + Vector((0, -0.03, 0.075)), (0.245, 0.27, 0.03)))
-    if light: return parts
-    for s in (-1, 1): part('glasses', 'neckTop', cube, at(HEAD + Vector((s * 0.068, -0.168, 0.03)), (0.085, 0.025, 0.05)))
-    for side in 'RL':
-        wx, wy, wz = JOINTS[f'wrist{side}'][0]
-        part('hand', f'wrist{side}', cube, at(Vector((wx, wy - 0.01, wz - 0.06)), (0.14, 0.17, 0.21)), 1)
-    return parts
+def body_region(part, c):
+    """Which part of the outfit covers a point of a body part at rest, as an index into `BODY_REGIONS`."""
+    region = part
+    if part in BANDS:
+        lo, hi = BANDS[part]
+        region = {'torso': 'chestBand', 'arm': 'armBand', 'leg': 'legBand'}[part] if lo < c.z < hi else 'coverall'
+    return BODY_REGIONS.index(region)
+
+def worker_vest(G, detail):
+    """The vest: a loose shell over the torso, with a reflective band round it and one over each shoulder,
+    as indices into ('vest', 'vestBand', 'shirt'), the last for the shirt showing at its V neck."""
+    seg = 16 if detail else 10
+    bm, verts = loft(VEST if detail else [VEST[0], VEST[2], VEST[4], VEST[7]], seg, square=2.35, cuts=BANDS['torso'], open_ends=True)
+    lo, hi = BANDS['torso']
+    bm.faces.ensure_lookup_table()
+    for i, f in enumerate(bm.faces):
+        z = f.calc_center_median().z
+        # The columns of faces either side of the breastbone, and of the spine.
+        f.material_index = int(lo < z < hi or (detail and z > hi and i % seg in (2, 4, 10, 12)))
+    if detail:
+        neck = [[bm.verts.new((s * (z - 1.3) * 0.24, y, z)) for s in (-1, 1)] for z, y in ((1.302, -0.152), (1.38, -0.145), (1.437, -0.128), (1.47, -0.11), (1.492, -0.094))]
+        for a, b in zip(neck, neck[1:]): bm.faces.new((a[0], a[1], b[1], b[0])).material_index = 2
+        verts = verts + neck
+    return bent(bm, verts, G, chain('', 'torso'))
+
+def worker_head(c):
+    """Hair at the back and sides below the hat, skin elsewhere."""
+    return 1 if c.z > 1.63 and c.y > 0.035 else 0
 
 def to_three(bm, M):
     """The bmesh's vertices carried by M into three.js axes, and its faces."""
@@ -147,15 +135,23 @@ def figure(pose):
     key = (pose, WORKER_DETAIL)
     if key in FIGURES: return FIGURES[key]
     if pose != 'stand' and ('stand', WORKER_DETAIL) not in FIGURES: figure('stand')
-    light = WORKER_DETAIL == 'light'
-    collection = bpy.context.scene.collection
+    detail = 0 if WORKER_DETAIL == 'light' else 1
     G = pose_matrices(WORKER_POSES[pose])
-    regions = ['boot', 'legBand', 'coverall', 'armBand', 'skin', 'vestBand', 'vest']
-    body = skin_body(collection, G, 0 if light else 1, lambda c: regions.index(worker_region(c)))
-    pieces = split_by_material(body, regions)
-    for region, joint, bm in worker_parts(collection, light):
-        bm.transform(rider(G, joint))
+    pieces = split_by_material(clothed_body(G, body_region, detail, [z for band in BANDS.values() for z in band]), BODY_REGIONS)
+    pieces += split_by_material(worker_vest(G, detail), ('vest', 'vestBand', 'shirt'))
+    riders = split_by_material(head(worker_head, detail), ('skin', 'hair')) + [('hat', hard_hat(detail))]
+    if detail:
+        for s in (-1, 1):
+            lens = loft([(1.712, s * 0.034, -0.085, 0.031, 0.009, 0.008), (1.686, s * 0.035, -0.086, 0.026, 0.009, 0.008)], 8, square=4)[0]
+            lens.transform(HEAD_FIT)
+            riders.append(('glasses', lens))
+    for region, bm in riders:
+        bm.transform(rider(G, 'neckTop'))
         pieces.append((region, bm))
+    for side in 'RL':
+        bm = hand(side, 1) if detail else loft([(0.93, JOINTS[f'wrist{side}'][0], 0, 0.025, 0.03, 0.03), (0.76, JOINTS[f'wrist{side}'][0], -0.012, 0.022, 0.036, 0.036)], 5)[0]
+        bm.transform(rider(G, f'wrist{side}'))
+        pieces.append(('hand', bm))
     low = min(v.co.z for _, bm in pieces for v in bm.verts)
     top = max(v.co.z for _, bm in pieces for v in bm.verts)
     scale = WORKER_HEIGHT / (top - low) if pose == 'stand' else FIGURES[('stand', WORKER_DETAIL)][2]
@@ -167,9 +163,9 @@ def figure(pose):
         of += [tuple(i + len(ov) for i in face) for face in f]
         ov += v
         bm.free()
-    hands = [M @ (G[f'wrist{s}'] @ Vector(JOINTS[f'wrist{s}'][0])) for s in 'RL']
+    hands = [M @ (G[f'wrist{s}'] @ Vector(JOINTS[f'wrist{s}'])) for s in 'RL']
     load = (hands[0] + hands[1]) / 2
-    FIGURES[key] = (out, (load.x, load.z - 0.08 * scale, -load.y + 0.06 * scale), scale)
+    FIGURES[key] = (out, (load.x, load.z + 0.06 * scale, -load.y + 0.09 * scale), scale)
     return FIGURES[key]
 
 def split_by_material(bm, regions):
@@ -195,8 +191,8 @@ def outfit(vest, look):
     """Which paint each region of a worker wears, or None to leave it off."""
     coverall, bands = look.choice(COVERALLS)
     band = 'reflective' if bands else coverall
-    return {'coverall': coverall, 'legBand': band, 'armBand': band, 'vest': vest or coverall,
-            'vestBand': 'reflective' if vest else band, 'boot': 'boots', 'skin': 'skin', 'hair': 'hair',
+    return {'coverall': coverall, 'legBand': band, 'armBand': band, 'chestBand': band, 'vest': vest, 'shirt': coverall if vest else None,
+            'vestBand': 'reflective' if vest else None, 'boot': 'boots', 'sole': 'hair', 'skin': 'skin', 'hair': 'hair',
             'glasses': 'black' if look.random() < 0.4 else None, 'hand': look.choice(['skin', 'glove', 'glove', 'black'])}
 
 def person(P, x, y, z, yaw, vest='hiVis', pose='stand', rnd=random):

@@ -2,7 +2,7 @@
 # paint becomes one object with one material named after it, which the site
 # reads back as that paint and its surface texture. Coordinates are three.js
 # (y up) until `C` turns them into Blender's (z up).
-import json, math, bpy, bmesh
+import json, math, struct, bpy, bmesh
 from mathutils import Matrix, Vector
 
 C = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
@@ -73,6 +73,28 @@ def prim_sphere(r, ws, hs, p0, pl, t0, tl):
             f.append((a, b, c, d))
     return v, f
 
+ROUND = math.radians(40)
+def split_round(bm, name):
+    """A paint's faces as up to two meshes: `<name>_round`, the curved shells, which shade smoothly and
+    keep their normals, and `<name>_flat`, everything squarer, which `export` leaves without any."""
+    def curved(face):
+        return any(len(e.link_faces) == 2 and math.radians(1) < e.calc_face_angle(0) < ROUND for e in face.edges)
+    bm.faces.index_update()
+    round_faces = {f.index for f in bm.faces if curved(f)}
+    for suffix, keep in (('round', True), ('flat', False)):
+        part = bm.copy()
+        part.faces.ensure_lookup_table()
+        bmesh.ops.delete(part, geom=[f for f in part.faces if (f.index in round_faces) != keep], context='FACES')
+        if part.faces:
+            me = bpy.data.meshes.new(f'{name}_{suffix}')
+            part.to_mesh(me)
+            if keep:
+                me.shade_smooth()
+                me.set_sharp_from_angle(angle=ROUND)
+            yield me.name, me
+        part.free()
+    bm.free()
+
 class Paints:
     def __init__(self, colors):
         self.colors = colors
@@ -104,12 +126,11 @@ class Paints:
         for (paint, glow), bm in self.bms.items():
             bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
             bmesh.ops.triangulate(bm, faces=bm.faces)
-            me = bpy.data.meshes.new(f'{name}_{paint}')
-            bm.to_mesh(me); bm.free()
-            ob = bpy.data.objects.new(f'{name}_{paint}', me)
-            ob.data.materials.append(material(paint, self.colors[paint] if isinstance(paint, str) else paint, glow))
-            collection.objects.link(ob)
-            made.append(ob)
+            for part, mesh in split_round(bm, f'{name}_{paint}'):
+                mesh.materials.append(material(paint, self.colors[paint] if isinstance(paint, str) else paint, glow))
+                ob = bpy.data.objects.new(part, mesh)
+                collection.objects.link(ob)
+                made.append(ob)
         self.bms = {}
         return made
 
@@ -142,6 +163,22 @@ def export(path):
     bpy.ops.object.select_all(action='DESELECT')
     for ob in bpy.context.scene.objects:
         if ob.type == 'MESH': ob.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_normals=False,
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_normals=True,
                               export_texcoords=False, export_tangents=False, export_vertex_color="NONE", export_meshopt_compression_enable=MESHOPT, export_apply=True, export_materials='EXPORT',
                               export_cameras=False, export_lights=False, export_yup=True, export_animations=False)
+    strip_flat_normals(path)
+
+def strip_flat_normals(path):
+    """Drops the normals of the `_flat` meshes from an exported GLB. The shader takes a flat face's normal
+    from the face itself, and without normals its corners can share vertices, which halves the packed file."""
+    data = open(path, 'rb').read()
+    size = struct.unpack_from('<I', data, 12)[0]
+    gltf = json.loads(data[20:20 + size])
+    for mesh in gltf['meshes']:
+        if mesh['name'].split('.')[0].endswith('_flat'):
+            for prim in mesh['primitives']: prim['attributes'].pop('NORMAL', None)
+    text = json.dumps(gltf, separators=(',', ':')).encode()
+    text += b' ' * (-len(text) % 4)
+    rest = data[20 + size:]
+    with open(path, 'wb') as f:
+        f.write(struct.pack('<4sIIII', b'glTF', 2, 20 + len(text) + len(rest), len(text), 0x4E4F534A) + text + rest)
